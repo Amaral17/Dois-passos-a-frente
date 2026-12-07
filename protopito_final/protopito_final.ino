@@ -10,7 +10,7 @@ const unsigned long kStartupDelayMs = 80000UL;  // 1 minuto antes de poder alert
 const char *ssid = "sua rede";
 const char *password = "sua senha";
 String phoneNumber = "seu numero"; 
-String apiKey = "sua api";  // Your CallMeBot API key
+String apiKey = "sua api";  // Sua chave de API do CallMeBot
 
 // Limites de alerta
 const int kBpmMax = 100;
@@ -26,23 +26,23 @@ unsigned long lastAlert = 0;
 #define SDA 21
 #define SCL 22
 
-// Sensor (adjust to your sensor type)
+// Sensor (ajuste para o seu tipo de sensor)
 MAX30105 sensor;
 const auto kSamplingRate = sensor.SAMPLING_RATE_400SPS;
 const float kSamplingFrequency = 400.0;
 
-// Finger Detection Threshold and Cooldown
+// Limiar e tempo de espera para detecção do dedo
 const unsigned long kFingerThreshold = 10000;
 const unsigned int kFingerCooldownMs = 500;
 
-// Edge Detection Threshold (decrease for MAX30100)
+// Limiar de detecção de borda (diminua para o MAX30100)
 const float kEdgeThreshold = -2000.0;
 
-// Filters
+// Filtros
 const float kLowPassCutoff = 5.0;
 const float kHighPassCutoff = 0.5;
 
-// Averaging
+// Média
 const bool kEnableAveraging = true;
 const int kAveragingSamples = 5;
 const int kSampleThreshold = 5;
@@ -82,7 +82,7 @@ void sendMessage(String message) {
   }
   http.end();
 }
-// Filter Instances
+// Instâncias dos filtros
 LowPassFilter low_pass_filter_red(kLowPassCutoff, kSamplingFrequency);
 LowPassFilter low_pass_filter_ir(kLowPassCutoff, kSamplingFrequency);
 HighPassFilter high_pass_filter(kHighPassCutoff, kSamplingFrequency);
@@ -91,11 +91,11 @@ MovingAverageFilter<kAveragingSamples> averager_bpm;
 MovingAverageFilter<kAveragingSamples> averager_r;
 MovingAverageFilter<kAveragingSamples> averager_spo2;
 
-// Statistic for pulse oximetry
+// Estatísticas para a oximetria de pulso
 MinMaxAvgStatistic stat_red;
 MinMaxAvgStatistic stat_ir;
 
-// Timestamp of the last heartbeat
+// Momento (ms) do último batimento
 long last_heartbeat = 0;
 //============================================================== checa se esta anormal =======================================================================
 void checkAlert(int bpm, float spo2) {
@@ -157,20 +157,20 @@ void setup() {
 
 
 
-// R value to SpO2 calibration factors
-// See https://www.maximintegrated.com/en/design/technical-documents/app-notes/6/6845.html
+// Fatores de calibração para converter o valor R em SpO2
+// Veja https://www.maximintegrated.com/en/design/technical-documents/app-notes/6/6845.html
 float kSpO2_A = 1.5958422;
 float kSpO2_B = -34.6596622;
 float kSpO2_C = 112.6898759;
 
-/**Timestamp of the last heartbeat
+/**Momento (ms) do último batimento
 long last_heartbeat = 0;
 */
-// Timestamp for finger detection
+// Momento (ms) usado na detecção do dedo
 long finger_timestamp = 0;
 bool finger_detected = false;
 
-// Last diff to detect zero crossing
+// Última derivada, para detectar a passagem por zero
 float last_diff = NAN;
 bool crossed = false;
 long crossed_time = 0;
@@ -181,14 +181,14 @@ void loop() {
   float current_value_red = sample.red;
   float current_value_ir = sample.ir;
   
-  // Detect Finger using raw sensor value
+  // Detecta o dedo usando o valor bruto do sensor
   if(sample.red > kFingerThreshold) {
     if(millis() - finger_timestamp > kFingerCooldownMs) {
       finger_detected = true;
     }
   }
   else {
-    // Reset values if the finger is removed
+    // Zera os valores se o dedo for retirado
     differentiator.reset();
     averager_bpm.reset();
     averager_r.reset();
@@ -207,18 +207,18 @@ void loop() {
     current_value_red = low_pass_filter_red.process(current_value_red);
     current_value_ir = low_pass_filter_ir.process(current_value_ir);
 
-    // Statistics for pulse oximetry
+    // Estatísticas para a oximetria de pulso
     stat_red.process(current_value_red);
     stat_ir.process(current_value_ir);
 
-    // Heart beat detection using value for red LED
+    // Detecção de batimento usando o valor do LED vermelho
     float current_value = high_pass_filter.process(current_value_red);
     float current_diff = differentiator.process(current_value);
 
-    // Valid values?
+    // Valores válidos?
     if(!isnan(current_diff) && !isnan(last_diff)) {
       
-      // Detect Heartbeat - Zero-Crossing
+      // Detecta batimento - passagem por zero
       if(last_diff > 0 && current_diff < 0) {
         crossed = true;
         crossed_time = millis();
@@ -228,10 +228,10 @@ void loop() {
         crossed = false;
       }
   
-      // Detect Heartbeat - Falling Edge Threshold
+      // Detecta batimento - limiar da borda de descida
       if(crossed && current_diff < kEdgeThreshold) {
         if(last_heartbeat != 0 && crossed_time - last_heartbeat > 450) {
-          // Show Results
+          // Mostra os resultados
           int bpm = 60000/(crossed_time - last_heartbeat);
           float rred = (stat_red.maximum()-stat_red.minimum())/stat_red.average();
           float rir = (stat_ir.maximum()-stat_ir.minimum())/stat_ir.average();
@@ -240,13 +240,13 @@ void loop() {
           spo2 = constrain(spo2, 0, 100); 
 
           if(bpm > 50 && bpm < 250) {
-            // Average?
+            // Fazer média?
             if(kEnableAveraging) {
               int average_bpm = averager_bpm.process(bpm);
               float average_r = averager_r.process(r);
               float average_spo2 = averager_spo2.process(spo2);
   
-              // Show if enough samples have been collected
+              // Mostra só se já tiver amostras suficientes
               if(averager_bpm.count() >= kSampleThreshold) {
                 Serial.print("Time (ms): ");
                 Serial.println(millis()); 
@@ -263,7 +263,7 @@ void loop() {
            
           }
 
-          // Reset statistic
+          // Zera as estatísticas
           stat_red.reset();
           stat_ir.reset();
         }
