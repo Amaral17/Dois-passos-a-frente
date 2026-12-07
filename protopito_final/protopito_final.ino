@@ -7,10 +7,10 @@
 
 const unsigned long kStartupDelayMs = 80000UL;  // 1 minuto antes de poder alertar
 
-const char *ssid = "Celular d luiza";
-const char *password = "sherlocked";
-String phoneNumber = "+558498989650"; 
-String apiKey = "1090648";  // Your CallMeBot API key
+const char *ssid = "sua rede";
+const char *password = "sua senha";
+String phoneNumber = "seu numero"; 
+String apiKey = "sua api";  // Your CallMeBot API key
 
 // Limites de alerta
 const int kBpmMax = 100;
